@@ -3,6 +3,7 @@
   "remove": [
     "app/account/authorization-requests",
     "app/account/authorization-settings",
+    "app/api/account/contact-login",
     "app/account/price-requests",
     "app/account/quote-requests",
     "app/account/quotes",

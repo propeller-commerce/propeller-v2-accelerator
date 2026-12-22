@@ -4,6 +4,62 @@ All notable changes to `propeller-v2-accelerator` are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.13.1] - 2026-12-22
+
+### Changed
+
+- **No-CMS Next layout patch accepts the nonce on the Prepr snippet** (PWP-1153): the
+  boilerplate's `<Script id="prepr-tracking" … nonce={nonce}>` is removed like the old form;
+  the old form stays as an alternative until it is gone from the mirror.
+- **No-CMS Next homepage patch accepts the closed-portal menu call** (PWP-1094): the
+  `app/page.tsx` anchors also match the boilerplate's `fetchChromeMenu()` form; the old
+  form stays as an alternative until it is gone from the mirror.
+- **`--punchout=no` config patch accepts the boilerplate's punchout currency from
+  `NEXT_PUBLIC_CURRENCY_CODE`** (`currency: CURRENCY_CODE`); the `'EUR'` form stays
+  as an alternative until it is gone from the mirror.
+- **`--mode=b2c` also drops the contact-login route** that the boilerplates added for
+  authorization settings (PWP-1106: a manager creates or removes a contact's
+  login). Next: `app/api/account/contact-login`; Nuxt: the `contact-login`
+  POST/DELETE handlers under `server/api/account`. Vue registers the route inline
+  in `server.js`, so it stays: it answers 403 to anyone but a company's
+  authorization manager, and a B2C shop has none. Paths that aren't in the
+  cloned boilerplate yet are skipped, so this is safe against older
+  boilerplate `master`s.
+
+### Fixed
+
+- **A `--cms=none` Next shop in closed mode shows buyers its categories on the homepage**
+  (PWP-1094). The homepage patch built the "Shop by Category" grid with the anonymous menu
+  fetch, which a closed shop answers with an empty list, and `HomeFallback` took that for an
+  empty catalog. It now calls `fetchChromeMenu()` like the header: the signed-in buyer's
+  menu. The anchors also match the boilerplate's home with the closed-shop viewer check
+  (`requireClosedShopViewer`); the older forms stay as alternatives until they are gone from
+  the mirror.
+- **A `--cms=none` Next shop scaffolded from a boilerplate without `fetchChromeMenu` builds
+  again** (PWP-1094). The homepage patch now keeps the menu fetch the boilerplate itself wrote
+  and only removes the CMS parts around it, so the result compiles against that ref's
+  `lib/server.ts`: `fetchChromeMenu()` on develop, `fetchMenu(...)` on master.
+
+Found scaffolding a USD, EN/FR/ES, B2B Next + Strapi shop with 0.13.0:
+
+- **Strapi starts.** `cms/.env` got `APP_KEYS` only; `API_TOKEN_SALT`,
+  `ADMIN_JWT_SECRET`, `TRANSFER_TOKEN_SALT`, `JWT_SECRET` and `ENCRYPTION_KEY`
+  stayed empty (the boilerplate example no longer ships `toBeModified`
+  placeholders), so `strapi develop` refused to start. Every secret is now
+  generated (32 random bytes, base64), added when the example lacks its line,
+  and any other `toBeModified` placeholder still gets a fresh value.
+- **`--locales` reaches the CMS and the router.** The Strapi Global
+  `availableLanguages` default is written from `--locales` instead of `EN,NL`.
+  For Next, a requested locale the boilerplate has no strings for gets an empty
+  folder (`.gitkeep`): Next routes exactly the folders it ships, so `fr` was
+  neither routed nor offered, despite the "route and build" note. Next routes
+  two-letter codes only, so a region code (`pt-BR`) gets no folder (its name would
+  break the generated locale registry) and a warning instead, and stays out of the
+  Strapi default; other stacks get the full code there (`PT-BR`), as they list it.
+- **`--mode` decides the register form.** `b2b` registers contacts only and
+  `b2c` customers only (`showUserType`); the consumer/business choice showed in
+  both. Next only.
+
 ## [0.13.0] - 2026-11-19
 
 ### Fixed

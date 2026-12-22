@@ -1,0 +1,9 @@
+{
+  "_comment": "--mode=b2b: registration creates contacts only (README: B2B = contacts), so the form shows no consumer/business choice.",
+  "replace": [
+    {
+      "find": "                <RegisterForm\n                  labels={registerFormLabels}\n",
+      "with": "                <RegisterForm\n                  showUserType=\"Contact\"\n                  labels={registerFormLabels}\n"
+    }
+  ]
+}

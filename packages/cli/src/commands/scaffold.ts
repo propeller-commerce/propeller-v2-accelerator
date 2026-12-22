@@ -277,6 +277,7 @@ export async function runScaffold(opts: ScaffoldOptions): Promise<void> {
     //    no-CMS shop has no CMS folder and no CMS install instructions).
     if (cmsFolder) {
       const strapiFiles = await placeCmsBackend(config, frontend, cmsFolder);
+      if (strapiFiles > 0) await setStrapiLanguagesDefault(cmsFolder, config.stack, config.locales);
       // One preview secret per shop, written only to the gitignored cms/.env.
       if (strapiFiles > 0) {
         const secret = newPreviewSecret();
@@ -313,6 +314,15 @@ export async function runScaffold(opts: ScaffoldOptions): Promise<void> {
             `Those locales route and build, but their strings fall back to ` +
             `${localeResult.fallback ?? 'en'} until you add the files under the shop's ` +
             `locales folder.`
+        )
+      );
+    }
+    if (localeResult.unroutable.length > 0) {
+      // eslint-disable-next-line no-console
+      console.log(
+        chalk.yellow(
+          `Warning: Next routes two-letter locales only, so ${localeResult.unroutable.join(', ')} ` +
+            `got no locale folder and won't be offered. Use the language code (e.g. pt).`
         )
       );
     }
@@ -405,6 +415,23 @@ async function placeCmsBackend(config: ShopConfig, frontend: string, cmsFolder: 
     );
     return 0;
   }
+}
+
+/**
+ * The Strapi `global.availableLanguages` default, from `--locales` (the boilerplate
+ * ships `EN,NL`). It is what a new Global entry gets, i.e. the language switcher.
+ */
+async function setStrapiLanguagesDefault(cmsFolder: string, stack: string, locales: string[]): Promise<void> {
+  const schemaPath = path.join(cmsFolder, 'src/api/global/content-types/global/schema.json');
+  if (!(await pathExists(schemaPath))) return;
+  const text = await fs.readFile(schemaPath, 'utf8');
+  const schema = JSON.parse(text);
+  const field = schema.attributes?.availableLanguages;
+  if (!field) return;
+  // The full code, as the frontends list it (`pt-BR` → `PT-BR`), never a language they don't route.
+  const codes = locales.map((l) => l.trim()).filter((l) => l && (stack !== 'next' || /^[a-z]{2}$/i.test(l)));
+  field.default = [...new Set(codes.map((l) => l.toUpperCase()))].join(',');
+  await fs.writeFile(schemaPath, JSON.stringify(schema, null, 2) + (text.endsWith('\n') ? '\n' : ''), 'utf8');
 }
 
 function printNextSteps(

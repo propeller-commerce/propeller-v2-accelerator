@@ -1,0 +1,9 @@
+{
+  "_comment": "--mode=b2c: registration creates customers only, so the form shows no consumer/business choice.",
+  "replace": [
+    {
+      "find": "                <RegisterForm\n                  labels={registerFormLabels}\n",
+      "with": "                <RegisterForm\n                  showUserType=\"Customer\"\n                  labels={registerFormLabels}\n"
+    }
+  ]
+}

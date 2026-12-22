@@ -323,7 +323,7 @@ async function trimByManifest(args: {
  *   4. PSP choice: same overlay-then-trim pair, keyed by the chosen provider
  *      (`none` | `mollie` | `multisafepay`).
  *   5. spare parts opt-out: same overlay-then-trim pair.
- *   6. b2c trim (independent of everything above).
+ *   6. b2c trim, or the b2b overlay (independent of everything above).
  */
 export async function scaffoldFromBoilerplate(args: {
   stack: ShopConfig['stack'];
@@ -403,11 +403,16 @@ export async function scaffoldFromBoilerplate(args: {
     await applySlice('overlay-no-punchout', 'no-punchout-trim.json');
   }
 
-  // B2C: drop the B2B-only routes. `overlay-b2c/` exists only where deleting the
-  // files isn't enough — propeller-vue's router imports each view explicitly, so
-  // its routes have to be patched out as well (Next and Nuxt are file-routed).
+  // B2C: drop the B2B-only routes. `overlay-b2c/` patches what deleting files can't:
+  // propeller-vue's router imports each view explicitly, so its routes are patched
+  // out, and Next's register form loses its business option.
   if (args.mode === 'b2c') {
     await applySlice('overlay-b2c', 'b2c-trim.json');
+  }
+
+  // B2B: contacts only, so the register form loses its consumer option (overlay only).
+  if (args.mode === 'b2b') {
+    await applySlice('overlay-b2b', 'b2b-trim.json');
   }
 
   // The boilerplate's own publish jobs must not survive into a customer's

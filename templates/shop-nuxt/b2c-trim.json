@@ -6,6 +6,8 @@
     "app/pages/account/price-requests.vue",
     "app/pages/account/quote-requests",
     "app/pages/account/quotes",
-    "app/pages/authorization-request-sent"
+    "app/pages/authorization-request-sent",
+    "server/api/account/contact-login.post.ts",
+    "server/api/account/contact-login.delete.ts"
   ]
 }

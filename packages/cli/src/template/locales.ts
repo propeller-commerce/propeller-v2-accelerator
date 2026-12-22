@@ -31,6 +31,11 @@ export interface PruneLocalesResult {
   /** Locales the shop asked for that the boilerplate has no translations for. */
   missing: string[];
   /**
+   * Next only: missing locales that aren't a two-letter code (`pt-BR`). Next routes
+   * `/xx` prefixes and its locale registry needs identifier names, so these get no folder.
+   */
+  unroutable: string[];
+  /**
    * The locale those missing ones actually read at runtime. `en` whenever it
    * survives the prune; otherwise the surviving locale with the most namespace
    * files, which is what build-locales-registry.mjs picks as canonical. Saying
@@ -44,7 +49,7 @@ export async function pruneLocales(args: {
   destFrontend: string;
   locales: string[];
 }): Promise<PruneLocalesResult> {
-  const result: PruneLocalesResult = { removed: [], missing: [], fallback: null };
+  const result: PruneLocalesResult = { removed: [], missing: [], unroutable: [], fallback: null };
   const rel = LOCALES_DIR[args.stack];
   if (!rel) return result;
 
@@ -67,7 +72,20 @@ export async function pruneLocales(args: {
   }
 
   for (const code of wanted) {
-    if (!present.has(code)) result.missing.push(code);
+    if (present.has(code)) continue;
+    // Next routes exactly the locale folders it ships (proxy.ts, config.languages), so a
+    // requested locale without strings still needs its folder; every namespace then falls
+    // back to the canonical locale. `.gitkeep` keeps the empty folder in the baseline commit.
+    // Only two-letter codes: `pt-br` would break the generated registry and is never routed.
+    if (args.stack === 'next' && !/^[a-z]{2}$/.test(code)) {
+      result.unroutable.push(code);
+      continue;
+    }
+    result.missing.push(code);
+    if (args.stack === 'next') {
+      await fs.mkdir(path.join(dir, code), { recursive: true });
+      await fs.writeFile(path.join(dir, code, '.gitkeep'), '');
+    }
   }
 
   // Mirror build-locales-registry.mjs: en when it is still there, else the
